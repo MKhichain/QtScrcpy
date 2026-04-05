@@ -1,0 +1,204 @@
+{
+  "switchKey": "Key_QuoteLeft",
+  "keyMapNodes": [
+    {
+      "comment": "Q技能",
+      "type": "KMT_CLICK",
+      "key": "Key_Q",
+      "pos": {
+        "x": 0.7319,
+        "y": 0.868
+      },
+      "switchMap": false
+    },
+    {
+      "comment": "W技能",
+      "type": "KMT_CLICK",
+      "key": "Key_W",
+      "pos": {
+        "x": 0.7511,
+        "y": 0.7226
+      },
+      "switchMap": false
+    },
+    {
+      "comment": "E技能",
+      "type": "KMT_CLICK",
+      "key": "Key_E",
+      "pos": {
+        "x": 0.7976,
+        "y": 0.5922
+      },
+      "switchMap": false
+    },
+    {
+      "comment": "R大招",
+      "type": "KMT_CLICK",
+      "key": "Key_R",
+      "pos": {
+        "x": 0.8641,
+        "y": 0.5215
+      },
+      "switchMap": false
+    },
+    {
+      "comment": "普攻A",
+      "type": "KMT_CLICK",
+      "key": "Key_A",
+      "pos": {
+        "x": 0.8584,
+        "y": 0.8001
+      },
+      "switchMap": false
+    },
+    {
+      "comment": "购物",
+      "type": "KMT_CLICK",
+      "pos": {
+        "x": 0.0681,
+        "y": 0.4092
+      },
+      "key": "Key_P",
+      "switchMap": false
+    },
+    {
+      "comment": "补刀",
+      "type": "KMT_CLICK",
+      "pos": {
+        "x": 0.7994,
+        "y": 0.9297
+      },
+      "key": "Key_Z",
+      "switchMap": false
+    },
+    {
+      "comment": "点塔",
+      "type": "KMT_CLICK",
+      "pos": {
+        "x": 0.9031,
+        "y": 0.6425
+      },
+      "key": "Key_X",
+      "switchMap": false
+    },
+    {
+      "comment": "信号1",
+      "type": "KMT_CLICK",
+      "pos": {
+        "x": 0.9279,
+        "y": 0.1403
+      },
+      "key": "Key_F1",
+      "switchMap": false
+    },
+    {
+      "comment": "信号2",
+      "type": "KMT_CLICK",
+      "pos": {
+        "x": 0.9284,
+        "y": 0.2495
+      },
+      "key": "Key_F2",
+      "switchMap": false
+    },
+    {
+      "comment": "信号3",
+      "type": "KMT_CLICK",
+      "pos": {
+        "x": 0.9284,
+        "y": 0.3506
+      },
+      "key": "Key_F3",
+      "switchMap": false
+    },
+    {
+      "comment": "信号4",
+      "type": "KMT_CLICK",
+      "pos": {
+        "x": 0.9284,
+        "y": 0.4575
+      },
+      "key": "Key_F4",
+      "switchMap": false
+    },
+    {
+      "comment": "召唤师技能",
+      "type": "KMT_CLICK",
+      "pos": {
+        "x": 0.5827,
+        "y": 0.8781
+      },
+      "key": "Key_D",
+      "switchMap": false
+    },
+    {
+      "comment": "召唤师技能2",
+      "type": "KMT_CLICK",
+      "pos": {
+        "x": 0.646,
+        "y": 0.8769
+      },
+      "key": "Key_F",
+      "switchMap": false
+    },
+    {
+      "comment": "回城",
+      "type": "KMT_CLICK",
+      "pos": {
+        "x": 0.3553,
+        "y": 0.8746
+      },
+      "key": "Key_B",
+      "switchMap": false
+    },
+    {
+      "comment": "视野",
+      "type": "KMT_CLICK",
+      "pos": {
+        "x": 0.8674,
+        "y": 0.3403
+      },
+      "key": "Key_4",
+      "switchMap": false
+    },
+    {
+      "comment": "查看战绩",
+      "type": "KMT_CLICK",
+      "pos": {
+        "x": 0.8863,
+        "y": 0.0301
+      },
+      "key": "Key_Tab",
+      "switchMap": false
+    },
+    {
+      "comment": "装备技能",
+      "type": "KMT_CLICK",
+      "pos": {
+        "x": 0.667,
+        "y": 0.716
+      },
+      "key": "Key_2",
+      "switchMap": false
+    },
+    {
+      "comment": "",
+      "type": "KMT_STEER_WHEEL",
+      "centerPos": {
+        "x": 0.1885,
+        "y": 0.7195
+      },
+      "leftOffset": 0.02701,
+      "rightOffset": 0.02701,
+      "upOffset": 0.05746,
+      "downOffset": 0.05746,
+      "leftKey": "Key_A",
+      "rightKey": "Key_D",
+      "upKey": "Key_W",
+      "downKey": "Key_S",
+      "switchMap": false
+    }
+  ],
+  "width": 2400,
+  "height": 1128
+}
