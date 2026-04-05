@@ -82,9 +82,14 @@ if (MSVC)
     
     # disable SAFESEH - avoid "LNK2026: module unsafe"(Qt5.15&&vs2019)     
     add_link_options(/SAFESEH:NO)
-endif()
+elseif (MINGW)
+    message(STATUS "[${PROJECT_NAME}] Set Warnings as error for MinGW")
+    # lots of warnings and all warnings as errors
+    add_compile_options(-Wall -Wextra -pedantic -Werror)
 
-if (NOT MSVC)
+    # disable some warning
+    add_compile_options(-Wno-c++17-extensions -Wno-overloaded-virtual)
+else()
     message(STATUS "[${PROJECT_NAME}] Set warnings as error")
     # lots of warnings and all warnings as errors
     add_compile_options(-Wall -Wextra -pedantic -Werror)
@@ -130,7 +135,6 @@ set(LINK_LIBS
 
 if (QT_DESIRED_VERSION MATCHES 6)
     # list(APPEND LINK_LIBS Qt${QT_DESIRED_VERSION}::Core5Compat)
-    list(APPEND LINK_LIBS Qt${QT_DESIRED_VERSION}::GuiPrivate)
     list(APPEND LINK_LIBS Qt${QT_DESIRED_VERSION}::OpenGL)
     list(APPEND LINK_LIBS Qt${QT_DESIRED_VERSION}::OpenGLWidgets)
 else()
@@ -312,6 +316,9 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     get_target_property(QSC_BIN_OUTPUT_PATH ${PROJECT_NAME} RUNTIME_OUTPUT_DIRECTORY)
     set(QSC_DEPLOY_PATH ${QSC_BIN_OUTPUT_PATH})
+
+    # Link against dwmapi for Windows
+    target_link_libraries(${PROJECT_NAME} PRIVATE dwmapi)
 
     add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/sndcpy/sndcpy.bat" "${QSC_BIN_OUTPUT_PATH}"
