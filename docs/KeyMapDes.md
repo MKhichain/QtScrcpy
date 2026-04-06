@@ -39,7 +39,8 @@ There are several types of key mapping as follows:
     -KMT_CLICK_TWICE Double click, key press simulates finger press and then lift, key lift simulates finger press and then lift
     - KMT_CLICK_MULTI Click multiple times. According to the delay and pos in the clickNodes array, press one key to simulate touching multiple positions
     -KMT_DRAG drag and drop, the key press is simulated as a finger press and drag a distance, the key lift is simulated as a finger lift
-    -KMT_STEER_WHEEL steering wheel mapping, which is dedicated to the mapping of the steering wheel for moving characters in FPS games, requires 4 buttons to cooperate.
+    -KMT_STEER_WHEEL steering wheel mapping, which is dedicated to the mapping of the steering wheel for moving characters in FPS games, requires 4 buttons to cooperate
+    -KMT_MOUSE_MOVE_CONTROL Mouse movement control, controls the in-game movement joystick through mouse dragging, suitable for MOBA games
 
 Description of the unique attributes of different key mapping types:
 
@@ -73,6 +74,12 @@ Description of the unique attributes of different key mapping types:
     -rightOffset After pressing the right direction key, drag it to the right offset of the center to the right of the centerPos position
     -upOffset After pressing the up arrow key, drag it to the upper offset position horizontally relative to the centerPos position
     -downOffset Press the down arrow key and drag it to the downOffset position horizontally relative to the centerPos position
+
+-KMT_MOUSE_MOVE_CONTROL
+    -key The mouse button to be mapped (e.g., RightButton)
+    -centerPos Movement joystick center point position
+    -sensitivity Sensitivity, controls the ratio of mouse movement to joystick movement, higher values result in higher sensitivity
+    -maxOffset Maximum offset, controls the maximum range of joystick movement, higher values result in larger joystick movement range
 
 ## Visual Key Mapping Tool
 

@@ -39,7 +39,8 @@
     - KMT_CLICK_TWICE 两次点击，按键按下模拟为手指按下再抬起，按键抬起模拟为手指按下再抬起
     - KMT_CLICK_MULTI 多次点击，根据clickNodes数组中的delay和pos实现一个按键多次点击
     - KMT_DRAG 拖拽，按键按下模拟为手指按下并拖动一段距离，按键抬起模拟为手指抬起
-    - KMT_STEER_WHEEL 方向盘映射，专用于FPS游戏中移动人物脚步的方向盘的映射，需要4个按键来配合。
+    - KMT_STEER_WHEEL 方向盘映射，专用于FPS游戏中移动人物脚步的方向盘的映射，需要4个按键来配合
+    - KMT_MOUSE_MOVE_CONTROL 鼠标移动控制，通过鼠标拖动来控制游戏中的移动轮盘，适用于MOBA类游戏
 
 不同按键映射类型的专有属性说明：
 
@@ -73,6 +74,12 @@
     - rightOffset 按下右方向键后模拟拖动到相对centerPos位置水平偏右rightOffset处
     - upOffset 按下上方向键后模拟拖动到相对centerPos位置水平偏上upOffset处
     - downOffset 按下下方向键后模拟拖动到相对centerPos位置水平偏下downOffset处
+
+- KMT_MOUSE_MOVE_CONTROL
+    - key 要映射的鼠标按键（如RightButton）
+    - centerPos 移动轮盘中心点位置
+    - sensitivity 灵敏度，控制鼠标移动与轮盘移动的比例，数值越大，灵敏度越高
+    - maxOffset 最大偏移量，控制轮盘移动的最大范围，数值越大，轮盘移动范围越大
     
 ## 可视化按键映射工具
 1. 直接使用[QuickAssistant](https://lrbnfell4p.feishu.cn/drive/folder/Hqckfxj5el1Wjpd9uezcX71lnBh)
