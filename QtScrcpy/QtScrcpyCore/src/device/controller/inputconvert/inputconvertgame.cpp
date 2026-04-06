@@ -19,6 +19,53 @@ InputConvertGame::~InputConvertGame() {}
 
 void InputConvertGame::mouseEvent(const QMouseEvent *from, const QSize &frameSize, const QSize &showSize)
 {
+    // 更新大小信息
+    updateSize(frameSize, showSize);
+    
+    // 更新当前鼠标位置
+    if (from->type() == QEvent::MouseMove) {
+#if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
+        m_currentMousePos = from->localPos();
+#else
+        m_currentMousePos = from->position();
+#endif
+        // 转换为相对位置
+        if (!showSize.isEmpty()) {
+            m_currentMousePos.setX(m_currentMousePos.x() / showSize.width());
+            m_currentMousePos.setY(m_currentMousePos.y() / showSize.height());
+        }
+        
+        // 如果技能瞄准模式激活，实时更新瞄准位置
+        if (m_skillAim.active) {
+            m_skillAim.currentPos = m_currentMousePos;
+            
+            // 计算技能释放位置：考虑英雄位置（中心坐标）和鼠标位置的相对关系
+            QPointF heroPos(0.5, 0.5); // 英雄位置（中心坐标）
+            QPointF mousePos = m_currentMousePos; // 鼠标位置
+            
+            // 计算鼠标相对于英雄的偏移
+            QPointF offset = mousePos - heroPos;
+            
+            // 技能按键的偏移量（根据用户建议设置为0.13）
+            float skillOffset = 0.13;
+            
+            // 计算技能释放的目标位置
+            QPointF releasePos = m_skillAim.startPos + offset * skillOffset;
+            
+            // 确保位置在有效范围内
+            releasePos.setX(qBound(0.0, releasePos.x(), 1.0));
+            releasePos.setY(qBound(0.0, releasePos.y(), 1.0));
+            
+            // 实时更新技能瞄准位置
+            int id = getTouchID(m_skillAim.skillKey);
+            if (id != -1) {
+                sendTouchMoveEvent(id, releasePos);
+            }
+            
+            qDebug() << "Skill aim position updated to" << m_currentMousePos;
+        }
+    }
+
     // 处理开关按键
     if (m_keyMap.isSwitchOnKeyboard() == false && m_keyMap.getSwitchKey() == static_cast<int>(from->button())) {
         if (from->type() != QEvent::MouseButtonPress) {
@@ -31,7 +78,6 @@ void InputConvertGame::mouseEvent(const QMouseEvent *from, const QSize &frameSiz
     }
 
     if (!m_needBackMouseMove && m_gameMap) {
-        updateSize(frameSize, showSize);
         // mouse move control
         if (m_keyMap.isValidMouseMoveControlMap()) {
             if (processMouseMoveControl(from)) {
@@ -71,6 +117,13 @@ void InputConvertGame::keyEvent(const QKeyEvent *from, const QSize &frameSize, c
         if (!switchGameMap()) {
             m_needBackMouseMove = false;
         }
+        return;
+    }
+
+    // 处理CapsLock键切换手动瞄准模式
+    if (from->key() == Qt::Key_CapsLock && QEvent::KeyPress == from->type()) {
+        m_manualAimMode = !m_manualAimMode;
+        qDebug() << "Manual aim mode " << (m_manualAimMode ? "enabled" : "disabled");
         return;
     }
 
@@ -401,20 +454,86 @@ void InputConvertGame::processKeyClick(const QPointF &clickPos, bool clickTwice,
         hideMouseCursor(!m_needBackMouseMove);
     }
 
-    if (QEvent::KeyPress == from->type()) {
-        int id = attachTouchID(from->key());
-        sendTouchDownEvent(id, clickPos);
-        if (clickTwice) {
-            sendTouchUpEvent(getTouchID(from->key()), clickPos);
-            detachTouchID(from->key());
+    int key = from->key();
+
+    // 检查是否开启了手动瞄准模式
+    if (m_manualAimMode) {
+        if (QEvent::KeyPress == from->type()) {
+            // 确保之前的技能已经释放
+            if (m_skillAim.active) {
+                int oldId = getTouchID(m_skillAim.skillKey);
+                if (oldId != -1) {
+                    sendTouchUpEvent(oldId, m_skillAim.startPos);
+                    detachTouchID(m_skillAim.skillKey);
+                }
+                m_skillAim.active = false;
+                m_skillAim.skillKey = -1;
+            }
+            
+            // 进入技能瞄准模式
+            m_skillAim.active = true;
+            m_skillAim.skillKey = key;
+            m_skillAim.startPos = clickPos;
+            m_skillAim.currentPos = m_currentMousePos;
+            
+            // 立即按下技能按键位置
+            int id = attachTouchID(key);
+            sendTouchDownEvent(id, m_skillAim.startPos);
+            qDebug() << "Skill aim mode activated for key" << key << "at start position" << clickPos;
+        } else if (QEvent::KeyRelease == from->type() && m_skillAim.active && m_skillAim.skillKey == key) {
+            // 释放技能
+            // 计算技能释放位置：考虑英雄位置（中心坐标）和鼠标位置的相对关系
+            QPointF heroPos(0.5, 0.5); // 英雄位置（中心坐标）
+            QPointF mousePos = m_currentMousePos; // 鼠标位置
+            
+            // 计算鼠标相对于英雄的偏移
+            QPointF offset = mousePos - heroPos;
+            
+            // 技能按键的偏移量（根据用户建议设置为0.13）
+            float skillOffset = 0.13;
+            
+            // 计算技能释放的目标位置
+            QPointF releasePos = m_skillAim.startPos + offset * skillOffset;
+            
+            // 确保位置在有效范围内
+            releasePos.setX(qBound(0.0, releasePos.x(), 1.0));
+            releasePos.setY(qBound(0.0, releasePos.y(), 1.0));
+            
+            // 模拟技能释放：拖动到目标位置，然后释放
+            int id = getTouchID(key);
+            if (id != -1) {
+                // 拖动到目标位置
+                sendTouchMoveEvent(id, releasePos);
+                // 释放技能
+                sendTouchUpEvent(id, releasePos);
+                detachTouchID(key);
+            }
+            
+            // 强制退出瞄准模式
+            m_skillAim.active = false;
+            m_skillAim.skillKey = -1;
+            qDebug() << "Skill released from" << m_skillAim.startPos << "to" << releasePos;
         }
-    } else if (QEvent::KeyRelease == from->type()) {
-        if (clickTwice) {
-            int id = attachTouchID(from->key());
+    } else {
+        // 普通智能施法模式
+        if (QEvent::KeyPress == from->type()) {
+            int id = attachTouchID(key);
             sendTouchDownEvent(id, clickPos);
+            if (clickTwice) {
+                sendTouchUpEvent(getTouchID(key), clickPos);
+                detachTouchID(key);
+            }
+        } else if (QEvent::KeyRelease == from->type()) {
+            if (clickTwice) {
+                int id = attachTouchID(key);
+                sendTouchDownEvent(id, clickPos);
+            }
+            int id = getTouchID(key);
+            if (id != -1) {
+                sendTouchUpEvent(id, clickPos);
+                detachTouchID(key);
+            }
         }
-        sendTouchUpEvent(getTouchID(from->key()), clickPos);
-        detachTouchID(from->key());
     }
 }
 
@@ -705,6 +824,11 @@ bool InputConvertGame::switchGameMap()
 {
     m_gameMap = !m_gameMap;
     qInfo() << QString("current keymap mode: %1").arg(m_gameMap ? "custom" : "normal");
+
+    // 重置技能瞄准状态，避免卡住
+    m_skillAim.active = false;
+    m_skillAim.skillKey = -1;
+    m_manualAimMode = false; // 切换模式时关闭手动瞄准模式
 
     if (!m_keyMap.isValidMouseMoveMap()) {
         return m_gameMap;

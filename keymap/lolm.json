@@ -2,7 +2,7 @@
   "switchKey": "Key_QuoteLeft",
   "keyMapNodes": [
     {
-      "comment": "Q技能",
+      "comment": "Q技能（智能施法/Shift+Q手动瞄准）",
       "type": "KMT_CLICK",
       "key": "Key_Q",
       "pos": {
@@ -12,7 +12,7 @@
       "switchMap": false
     },
     {
-      "comment": "W技能",
+      "comment": "W技能（智能施法/Shift+W手动瞄准）",
       "type": "KMT_CLICK",
       "key": "Key_W",
       "pos": {
@@ -22,7 +22,7 @@
       "switchMap": false
     },
     {
-      "comment": "E技能",
+      "comment": "E技能（智能施法/Shift+E手动瞄准）",
       "type": "KMT_CLICK",
       "key": "Key_E",
       "pos": {
@@ -32,7 +32,7 @@
       "switchMap": false
     },
     {
-      "comment": "R大招",
+      "comment": "R大招（智能施法/Shift+R手动瞄准）",
       "type": "KMT_CLICK",
       "key": "Key_R",
       "pos": {

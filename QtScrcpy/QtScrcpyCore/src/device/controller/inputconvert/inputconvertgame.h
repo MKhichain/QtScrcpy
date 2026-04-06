@@ -87,6 +87,16 @@ private:
     KeyMap m_keyMap;
 
     bool m_processMouseMove = true;
+    bool m_manualAimMode = false; // 手动瞄准模式
+    QPointF m_currentMousePos = { 0.5, 0.5 }; // 当前鼠标位置，初始值设为屏幕中心
+    
+    // 技能瞄准相关
+    struct {
+        bool active = false; // 技能瞄准是否激活
+        int skillKey = -1; // 当前激活的技能键
+        QPointF startPos; // 技能释放起始位置
+        QPointF currentPos; // 当前鼠标位置
+    } m_skillAim;
 
     // steer wheel
     struct
