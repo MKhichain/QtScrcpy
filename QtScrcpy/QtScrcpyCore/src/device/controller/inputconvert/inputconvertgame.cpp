@@ -32,6 +32,12 @@ void InputConvertGame::mouseEvent(const QMouseEvent *from, const QSize &frameSiz
 
     if (!m_needBackMouseMove && m_gameMap) {
         updateSize(frameSize, showSize);
+        // mouse move control
+        if (m_keyMap.isValidMouseMoveControlMap()) {
+            if (processMouseMoveControl(from)) {
+                return;
+            }
+        }
         // mouse move
         if (m_keyMap.isValidMouseMoveMap()) {
             if (processMouseMove(from)) {
@@ -736,4 +742,92 @@ void InputConvertGame::timerEvent(QTimerEvent *event)
         stopMouseMoveTimer();
         mouseMoveStopTouch();
     }
+}
+
+bool InputConvertGame::processMouseMoveControl(const QMouseEvent *from)
+{
+    const KeyMap::KeyMapNode &node = m_keyMap.getMouseMoveControlMap();
+    int mouseButton = node.data.mouseMoveControl.keyNode.key;
+    
+    // 处理鼠标按键按下事件
+    if (from->type() == QEvent::MouseButtonPress && static_cast<int>(from->button()) == mouseButton) {
+        m_ctrlMouseMoveControl.active = true;
+        m_ctrlMouseMoveControl.centerPos = node.data.mouseMoveControl.centerPos;
+        m_ctrlMouseMoveControl.sensitivity = node.data.mouseMoveControl.sensitivity;
+        m_ctrlMouseMoveControl.maxOffset = node.data.mouseMoveControl.maxOffset;
+        
+        // 记录鼠标起始位置
+#if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
+        m_ctrlMouseMoveControl.startPos = from->localPos();
+#else
+        m_ctrlMouseMoveControl.startPos = from->position();
+#endif
+        
+        // 获取触摸ID并发送触摸按下事件
+        m_ctrlMouseMoveControl.touchId = attachTouchID(mouseButton);
+        sendTouchDownEvent(m_ctrlMouseMoveControl.touchId, m_ctrlMouseMoveControl.centerPos);
+        
+        return true;
+    }
+    
+    // 处理鼠标按键释放事件
+    if (from->type() == QEvent::MouseButtonRelease && static_cast<int>(from->button()) == mouseButton) {
+        if (m_ctrlMouseMoveControl.active) {
+            // 发送触摸抬起事件
+            sendTouchUpEvent(m_ctrlMouseMoveControl.touchId, m_ctrlMouseMoveControl.centerPos);
+            detachTouchID(mouseButton);
+            
+            // 重置状态
+            m_ctrlMouseMoveControl.active = false;
+            m_ctrlMouseMoveControl.touchId = -1;
+        }
+        return true;
+    }
+    
+    // 处理鼠标移动事件
+    if (from->type() == QEvent::MouseMove && m_ctrlMouseMoveControl.active) {
+        QPointF currentPos;
+#if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
+        currentPos = from->localPos();
+#else
+        currentPos = from->position();
+#endif
+        
+        // 计算鼠标相对于起始位置的偏移
+        QPointF delta = currentPos - m_ctrlMouseMoveControl.startPos;
+        
+        // 应用灵敏度
+        delta *= m_ctrlMouseMoveControl.sensitivity;
+        
+        // 转换为屏幕相对坐标
+        QPointF offset;
+        offset.setX(delta.x() / m_showSize.width());
+        offset.setY(delta.y() / m_showSize.height());
+        
+        // 计算偏移长度
+        float offsetLength = qSqrt(offset.x() * offset.x() + offset.y() * offset.y());
+        
+        // 限制最大偏移
+        QPointF targetPos;
+        if (offsetLength > m_ctrlMouseMoveControl.maxOffset) {
+            // 归一化并限制最大偏移
+            float scale = m_ctrlMouseMoveControl.maxOffset / offsetLength;
+            offset *= scale;
+            targetPos = m_ctrlMouseMoveControl.centerPos + offset;
+        } else {
+            // 直接使用偏移
+            targetPos = m_ctrlMouseMoveControl.centerPos + offset;
+        }
+        
+        // 限制目标位置在合理范围内
+        targetPos.setX(qBound(0.0, targetPos.x(), 1.0));
+        targetPos.setY(qBound(0.0, targetPos.y(), 1.0));
+        
+        // 发送触摸移动事件
+        sendTouchMoveEvent(m_ctrlMouseMoveControl.touchId, targetPos);
+        
+        return true;
+    }
+    
+    return false;
 }

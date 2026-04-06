@@ -55,6 +55,7 @@ protected:
     // mouse
     bool processMouseClick(const QMouseEvent *from);
     bool processMouseMove(const QMouseEvent *from);
+    bool processMouseMoveControl(const QMouseEvent *from);
     void moveCursorTo(const QMouseEvent *from, const QPoint &localPosPixel);
     void mouseMoveStartTouch(const QMouseEvent *from);
     void mouseMoveStopTouch();
@@ -117,6 +118,17 @@ private:
         bool smallEyes = false;
         int ignoreCount = 0;
     } m_ctrlMouseMove;
+
+    // mouse move control
+    struct
+    {
+        bool active = false;
+        QPointF startPos = { 0.0, 0.0 }; // 鼠标起始位置
+        QPointF centerPos = { 0.5, 0.5 }; // 轮盘中心点
+        float sensitivity = 1.0;
+        float maxOffset = 0.1;
+        int touchId = -1;
+    } m_ctrlMouseMoveControl;
 
     // for drag delay
     struct {

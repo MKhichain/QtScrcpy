@@ -182,21 +182,14 @@
       "switchMap": false
     },
     {
-      "comment": "",
-      "type": "KMT_STEER_WHEEL",
+      "type": "KMT_MOUSE_MOVE_CONTROL",
+      "key": "RightButton",
       "centerPos": {
         "x": 0.1885,
         "y": 0.7195
       },
-      "leftOffset": 0.02701,
-      "rightOffset": 0.02701,
-      "upOffset": 0.05746,
-      "downOffset": 0.05746,
-      "leftKey": "Key_A",
-      "rightKey": "Key_D",
-      "upKey": "Key_W",
-      "downKey": "Key_S",
-      "switchMap": false
+      "sensitivity": 1.0,
+      "maxOffset": 0.5
     }
   ],
   "width": 2400,

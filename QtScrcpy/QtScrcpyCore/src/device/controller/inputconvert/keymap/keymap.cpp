@@ -308,6 +308,30 @@ void KeyMap::loadKeyMap(const QString &json)
                 keyMapNode.data.androidKey.keyNode.androidKey = static_cast<AndroidKeycode>(getItemDouble(node, "androidKey"));
                 m_keyMapNodes.push_back(keyMapNode);
             } break;
+            case KeyMap::KMT_MOUSE_MOVE_CONTROL: {
+                // safe check
+                if (!checkItemString(node, "key") || !checkItemPos(node, "centerPos")) {
+                    qWarning() << "json error: keyMapNodes node format error";
+                    break;
+                }
+
+                QPair<ActionType, int> key = getItemKey(node, "key");
+                if (key.first == AT_INVALID) {
+                    qWarning() << "json error: keyMapNodes node invalid key: " << node.value("key").toString();
+                    break;
+                }
+                KeyMapNode keyMapNode;
+                keyMapNode.type = type;
+                keyMapNode.data.mouseMoveControl.keyNode.type = key.first;
+                keyMapNode.data.mouseMoveControl.keyNode.key = key.second;
+                keyMapNode.data.mouseMoveControl.centerPos = getItemPos(node, "centerPos");
+                keyMapNode.data.mouseMoveControl.sensitivity = node.contains("sensitivity") ? 
+                    static_cast<float>(getItemDouble(node, "sensitivity")) : 1.0f;
+                keyMapNode.data.mouseMoveControl.maxOffset = node.contains("maxOffset") ? 
+                    static_cast<float>(getItemDouble(node, "maxOffset")) : 0.1f;
+                m_idxMouseMoveControl = m_keyMapNodes.size();
+                m_keyMapNodes.push_back(keyMapNode);
+            } break;
             default:
                 qWarning() << "json error: keyMapNodes invalid node type:" << node.value("type").toString();
                 break;
@@ -369,6 +393,16 @@ bool KeyMap::isValidSteerWheelMap()
     return m_idxSteerWheel != -1;
 }
 
+bool KeyMap::isValidMouseMoveControlMap()
+{
+    return m_idxMouseMoveControl != -1;
+}
+
+const KeyMap::KeyMapNode &KeyMap::getMouseMoveControlMap()
+{
+    return m_keyMapNodes[m_idxMouseMoveControl];
+}
+
 void KeyMap::makeReverseMap()
 {
     m_rmapKey.clear();
@@ -405,6 +439,10 @@ void KeyMap::makeReverseMap()
         case KMT_ANDROID_KEY: {
             QMultiHash<int, KeyMapNode *> &m = node.data.androidKey.keyNode.type == AT_KEY ? m_rmapKey : m_rmapMouse;
             m.insert(node.data.androidKey.keyNode.key, &node);
+        } break;
+        case KMT_MOUSE_MOVE_CONTROL: {
+            QMultiHash<int, KeyMapNode *> &m = node.data.mouseMoveControl.keyNode.type == AT_KEY ? m_rmapKey : m_rmapMouse;
+            m.insert(node.data.mouseMoveControl.keyNode.key, &node);
         } break;
         default:
             break;

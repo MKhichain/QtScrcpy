@@ -26,6 +26,7 @@ public:
         KMT_STEER_WHEEL,
         KMT_DRAG,
         KMT_MOUSE_MOVE,
+        KMT_MOUSE_MOVE_CONTROL,
         KMT_ANDROID_KEY
     };
     Q_ENUM(KeyMapType)
@@ -104,6 +105,13 @@ public:
             } mouseMove;
             struct
             {
+                KeyNode keyNode; // 鼠标按键
+                QPointF centerPos = { 0.5, 0.5 }; // 中心点位置
+                float sensitivity = 1.0; // 灵敏度
+                float maxOffset = 0.1; // 最大偏移量
+            } mouseMoveControl;
+            struct
+            {
                 KeyNode keyNode;
             } androidKey;
             DATA() {}
@@ -126,7 +134,9 @@ public:
 
     bool isValidMouseMoveMap();
     bool isValidSteerWheelMap();
+    bool isValidMouseMoveControlMap();
     const KeyMap::KeyMapNode &getMouseMoveMap();
+    const KeyMap::KeyMapNode &getMouseMoveControlMap();
 
 private:
     // set up the reverse map from key/event event to keyMapNode
@@ -171,6 +181,8 @@ private:
 
     // mouse move index
     int m_idxMouseMove = -1;
+    // mouse move control index
+    int m_idxMouseMoveControl = -1;
 
     // mapping of key/mouse event name to index
     QMetaEnum m_metaEnumKey = QMetaEnum::fromType<Qt::Key>();
