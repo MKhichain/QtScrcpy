@@ -77,6 +77,7 @@ public:
             {
                 KeyNode keyNode;
                 bool switchMap = false;
+                bool enableSkillAim = true; // 是否启用手动施法
             } click;
             struct
             {
@@ -167,11 +168,25 @@ private:
     QPair<ActionType, int> getItemKey(const QJsonObject &node, const QString &name);
     KeyMapType getItemKeyMapType(const QJsonObject &node, const QString &name);
 
+public:
+    // skill aim settings
+    struct SkillAimSettings {
+        QPointF heroPos = QPointF(0.5, 0.6);
+        struct ScaleFactors {
+            float up = 0.38;
+            float down = 0.38;
+            float left = 0.28;
+            float right = 0.28;
+        } scaleFactors;
+    };
+    const SkillAimSettings &getSkillAimSettings() const;
+
 private:
     static QString s_keyMapPath;
 
     QVector<KeyMapNode> m_keyMapNodes;
     KeyNode m_switchKey = { AT_KEY, Qt::Key_QuoteLeft };
+    SkillAimSettings m_skillAimSettings;
 
     // just for return
     KeyMapNode m_invalidNode;

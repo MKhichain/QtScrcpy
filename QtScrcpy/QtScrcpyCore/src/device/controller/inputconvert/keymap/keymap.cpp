@@ -131,6 +131,39 @@ void KeyMap::loadKeyMap(const QString &json)
         m_keyMapNodes.push_back(keyMapNode);
     }
 
+    // skillAim
+    if (checkItemObject(rootObj, "skillAim")) {
+        QJsonObject skillAim = getItemObject(rootObj, "skillAim");
+        
+        // heroPos
+        if (checkItemObject(skillAim, "heroPos")) {
+            QJsonObject heroPos = getItemObject(skillAim, "heroPos");
+            if (checkItemDouble(heroPos, "x")) {
+                m_skillAimSettings.heroPos.setX(getItemDouble(heroPos, "x"));
+            }
+            if (checkItemDouble(heroPos, "y")) {
+                m_skillAimSettings.heroPos.setY(getItemDouble(heroPos, "y"));
+            }
+        }
+        
+        // scaleFactors
+        if (checkItemObject(skillAim, "scaleFactors")) {
+            QJsonObject scaleFactors = getItemObject(skillAim, "scaleFactors");
+            if (checkItemDouble(scaleFactors, "up")) {
+                m_skillAimSettings.scaleFactors.up = static_cast<float>(getItemDouble(scaleFactors, "up"));
+            }
+            if (checkItemDouble(scaleFactors, "down")) {
+                m_skillAimSettings.scaleFactors.down = static_cast<float>(getItemDouble(scaleFactors, "down"));
+            }
+            if (checkItemDouble(scaleFactors, "left")) {
+                m_skillAimSettings.scaleFactors.left = static_cast<float>(getItemDouble(scaleFactors, "left"));
+            }
+            if (checkItemDouble(scaleFactors, "right")) {
+                m_skillAimSettings.scaleFactors.right = static_cast<float>(getItemDouble(scaleFactors, "right"));
+            }
+        }
+    }
+
     // keyMapNodes
     if (rootObj.contains("keyMapNodes") && rootObj.value("keyMapNodes").isArray()) {
         QJsonArray keyMapNodes = rootObj.value("keyMapNodes").toArray();
@@ -166,6 +199,7 @@ void KeyMap::loadKeyMap(const QString &json)
                 keyMapNode.data.click.keyNode.key = key.second;
                 keyMapNode.data.click.keyNode.pos = getItemPos(node, "pos");
                 keyMapNode.data.click.switchMap = getItemBool(node, "switchMap");
+                keyMapNode.data.click.enableSkillAim = node.contains("enableSkillAim") ? getItemBool(node, "enableSkillAim") : true;
                 keyMapNode.data.click.keyNode.androidKey = static_cast<AndroidKeycode>(getItemDouble(node, "androidKey"));
                 m_keyMapNodes.push_back(keyMapNode);
             } break;
@@ -187,6 +221,7 @@ void KeyMap::loadKeyMap(const QString &json)
                 keyMapNode.data.click.keyNode.key = key.second;
                 keyMapNode.data.click.keyNode.pos = getItemPos(node, "pos");
                 keyMapNode.data.click.switchMap = getItemBool(node, "switchMap");
+                keyMapNode.data.click.enableSkillAim = node.contains("enableSkillAim") ? getItemBool(node, "enableSkillAim") : true;
                 keyMapNode.data.click.keyNode.androidKey = static_cast<AndroidKeycode>(getItemDouble(node, "androidKey"));
                 m_keyMapNodes.push_back(keyMapNode);
             } break;
@@ -401,6 +436,11 @@ bool KeyMap::isValidMouseMoveControlMap()
 const KeyMap::KeyMapNode &KeyMap::getMouseMoveControlMap()
 {
     return m_keyMapNodes[m_idxMouseMoveControl];
+}
+
+const KeyMap::SkillAimSettings &KeyMap::getSkillAimSettings() const
+{
+    return m_skillAimSettings;
 }
 
 void KeyMap::makeReverseMap()

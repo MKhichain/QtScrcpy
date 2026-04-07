@@ -39,18 +39,34 @@ void InputConvertGame::mouseEvent(const QMouseEvent *from, const QSize &frameSiz
         if (m_skillAim.active) {
             m_skillAim.currentPos = m_currentMousePos;
             
-            // 计算技能释放位置：考虑英雄位置（中心坐标）和鼠标位置的相对关系
-            QPointF heroPos(0.5, 0.5); // 英雄位置（中心坐标）
-            QPointF mousePos = m_currentMousePos; // 鼠标位置
+            // 从KeyMap中获取技能瞄准设置
+            const KeyMap::SkillAimSettings &settings = m_keyMap.getSkillAimSettings();
+            QPointF heroPos = settings.heroPos; // 英雄位置（中心坐标）
             
             // 计算鼠标相对于英雄的偏移
-            QPointF offset = mousePos - heroPos;
+            QPointF offset = m_currentMousePos - heroPos;
             
-            // 技能按键的偏移量（根据用户建议设置为0.13）
-            float skillOffset = 0.13;
+            // 设置四个方向的缩放系数，用于微调技能释放位置
+            float upScale = settings.scaleFactors.up;    // 上方方向的缩放系数
+            float downScale = settings.scaleFactors.down;  // 下方方向的缩放系数
+            float leftScale = settings.scaleFactors.left;  // 左侧方向的缩放系数
+            float rightScale = settings.scaleFactors.right; // 右侧方向的缩放系数
             
-            // 计算技能释放的目标位置
-            QPointF releasePos = m_skillAim.startPos + offset * skillOffset;
+            // 根据鼠标相对于英雄的方向应用不同的缩放系数
+            QPointF scaledOffset = offset;
+            if (offset.y() < 0) { // 上方
+                scaledOffset.setY(offset.y() * upScale);
+            } else if (offset.y() > 0) { // 下方
+                scaledOffset.setY(offset.y() * downScale);
+            }
+            if (offset.x() < 0) { // 左侧
+                scaledOffset.setX(offset.x() * leftScale);
+            } else if (offset.x() > 0) { // 右侧
+                scaledOffset.setX(offset.x() * rightScale);
+            }
+            
+            // 计算技能释放位置：技能按键位置加上缩放后的偏移
+            QPointF releasePos = m_skillAim.startPos + scaledOffset;
             
             // 确保位置在有效范围内
             releasePos.setX(qBound(0.0, releasePos.x(), 1.0));
@@ -62,7 +78,7 @@ void InputConvertGame::mouseEvent(const QMouseEvent *from, const QSize &frameSiz
                 sendTouchMoveEvent(id, releasePos);
             }
             
-            qDebug() << "Skill aim position updated to" << m_currentMousePos;
+            qDebug() << "Skill aim position updated to" << releasePos;
         }
     }
 
@@ -456,8 +472,15 @@ void InputConvertGame::processKeyClick(const QPointF &clickPos, bool clickTwice,
 
     int key = from->key();
 
-    // 检查是否开启了手动瞄准模式
-    if (m_manualAimMode) {
+    // 查找对应的按键映射，检查是否启用了手动施法
+    const KeyMap::KeyMapNode &node = m_keyMap.getKeyMapNodeKey(key);
+    bool enableSkillAim = true;
+    if (node.type == KeyMap::KMT_CLICK) {
+        enableSkillAim = node.data.click.enableSkillAim;
+    }
+
+    // 检查是否开启了手动瞄准模式，并且该按键启用了手动施法
+    if (m_manualAimMode && enableSkillAim) {
         if (QEvent::KeyPress == from->type()) {
             // 确保之前的技能已经释放
             if (m_skillAim.active) {
@@ -482,18 +505,34 @@ void InputConvertGame::processKeyClick(const QPointF &clickPos, bool clickTwice,
             qDebug() << "Skill aim mode activated for key" << key << "at start position" << clickPos;
         } else if (QEvent::KeyRelease == from->type() && m_skillAim.active && m_skillAim.skillKey == key) {
             // 释放技能
-            // 计算技能释放位置：考虑英雄位置（中心坐标）和鼠标位置的相对关系
-            QPointF heroPos(0.5, 0.5); // 英雄位置（中心坐标）
-            QPointF mousePos = m_currentMousePos; // 鼠标位置
+            // 从KeyMap中获取技能瞄准设置
+            const KeyMap::SkillAimSettings &settings = m_keyMap.getSkillAimSettings();
+            QPointF heroPos = settings.heroPos; // 英雄位置（中心坐标）
             
             // 计算鼠标相对于英雄的偏移
-            QPointF offset = mousePos - heroPos;
+            QPointF offset = m_currentMousePos - heroPos;
             
-            // 技能按键的偏移量（根据用户建议设置为0.13）
-            float skillOffset = 0.13;
+            // 设置四个方向的缩放系数，用于微调技能释放位置
+            float upScale = settings.scaleFactors.up;    // 上方方向的缩放系数
+            float downScale = settings.scaleFactors.down;  // 下方方向的缩放系数
+            float leftScale = settings.scaleFactors.left;  // 左侧方向的缩放系数
+            float rightScale = settings.scaleFactors.right; // 右侧方向的缩放系数
             
-            // 计算技能释放的目标位置
-            QPointF releasePos = m_skillAim.startPos + offset * skillOffset;
+            // 根据鼠标相对于英雄的方向应用不同的缩放系数
+            QPointF scaledOffset = offset;
+            if (offset.y() < 0) { // 上方
+                scaledOffset.setY(offset.y() * upScale);
+            } else if (offset.y() > 0) { // 下方
+                scaledOffset.setY(offset.y() * downScale);
+            }
+            if (offset.x() < 0) { // 左侧
+                scaledOffset.setX(offset.x() * leftScale);
+            } else if (offset.x() > 0) { // 右侧
+                scaledOffset.setX(offset.x() * rightScale);
+            }
+            
+            // 计算技能释放位置：技能按键位置加上缩放后的偏移
+            QPointF releasePos = m_skillAim.startPos + scaledOffset;
             
             // 确保位置在有效范围内
             releasePos.setX(qBound(0.0, releasePos.x(), 1.0));

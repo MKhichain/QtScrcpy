@@ -169,7 +169,8 @@
         "y": 0.0301
       },
       "key": "Key_Tab",
-      "switchMap": false
+      "switchMap": false,
+      "enableSkillAim": false
     },
     {
       "comment": "装备技能",
@@ -193,5 +194,17 @@
     }
   ],
   "width": 2400,
-  "height": 1128
+  "height": 1128,
+  "skillAim": {
+    "heroPos": {
+      "x": 0.5,
+      "y": 0.6
+    },
+    "scaleFactors": {
+      "up": 0.38,
+      "down": 0.38,
+      "left": 0.28,
+      "right": 0.28
+    }
+  }
 }
