@@ -934,9 +934,38 @@ bool InputConvertGame::processMouseMoveControl(const QMouseEvent *from)
         // 记录鼠标起始位置
         m_ctrlMouseMoveControl.startPos = getMouseEventLocalPos(from);
         
+        // 计算屏幕中心坐标
+        QPointF screenCenter(m_showSize.width() / 2.0, m_showSize.height() / 2.0);
+        
+        // 计算鼠标相对于中心的偏移
+        QPointF offset = m_ctrlMouseMoveControl.startPos - screenCenter;
+        
+        // 应用灵敏度
+        offset *= m_ctrlMouseMoveControl.sensitivity;
+        
+        // 转换为屏幕相对坐标
+        QPointF normalizedOffset(offset.x() / m_showSize.width(), offset.y() / m_showSize.height());
+        
+        // 计算偏移长度
+        float offsetLength = qSqrt(normalizedOffset.x() * normalizedOffset.x() + normalizedOffset.y() * normalizedOffset.y());
+        
+        // 限制最大偏移
+        QPointF scaledOffset = normalizedOffset;
+        if (offsetLength > m_ctrlMouseMoveControl.maxOffset) {
+            float scale = m_ctrlMouseMoveControl.maxOffset / offsetLength;
+            scaledOffset *= scale;
+        }
+        
+        // 计算目标触摸位置（以轮盘中心为基准）
+        QPointF targetPos = m_ctrlMouseMoveControl.centerPos + scaledOffset;
+        
+        // 确保位置在有效范围内
+        targetPos.setX(qBound(0.0, targetPos.x(), 1.0));
+        targetPos.setY(qBound(0.0, targetPos.y(), 1.0));
+        
         // 获取触摸ID并发送触摸按下事件
         m_ctrlMouseMoveControl.touchId = attachTouchID(mouseButton);
-        sendTouchDownEvent(m_ctrlMouseMoveControl.touchId, m_ctrlMouseMoveControl.centerPos);
+        sendTouchDownEvent(m_ctrlMouseMoveControl.touchId, targetPos);
         
         return true;
     }
@@ -959,33 +988,32 @@ bool InputConvertGame::processMouseMoveControl(const QMouseEvent *from)
     if (from->type() == QEvent::MouseMove && m_ctrlMouseMoveControl.active) {
         QPointF currentPos = getMouseEventLocalPos(from);
         
-        // 计算鼠标相对于起始位置的偏移
-        QPointF delta = currentPos - m_ctrlMouseMoveControl.startPos;
+        // 计算屏幕中心坐标
+        QPointF screenCenter(m_showSize.width() / 2.0, m_showSize.height() / 2.0);
+        
+        // 计算鼠标相对于中心的偏移
+        QPointF offset = currentPos - screenCenter;
         
         // 应用灵敏度
-        delta *= m_ctrlMouseMoveControl.sensitivity;
+        offset *= m_ctrlMouseMoveControl.sensitivity;
         
         // 转换为屏幕相对坐标
-        QPointF offset;
-        offset.setX(delta.x() / m_showSize.width());
-        offset.setY(delta.y() / m_showSize.height());
+        QPointF normalizedOffset(offset.x() / m_showSize.width(), offset.y() / m_showSize.height());
         
         // 计算偏移长度
-        float offsetLength = qSqrt(offset.x() * offset.x() + offset.y() * offset.y());
+        float offsetLength = qSqrt(normalizedOffset.x() * normalizedOffset.x() + normalizedOffset.y() * normalizedOffset.y());
         
         // 限制最大偏移
-        QPointF targetPos;
+        QPointF scaledOffset = normalizedOffset;
         if (offsetLength > m_ctrlMouseMoveControl.maxOffset) {
-            // 归一化并限制最大偏移
             float scale = m_ctrlMouseMoveControl.maxOffset / offsetLength;
-            offset *= scale;
-            targetPos = m_ctrlMouseMoveControl.centerPos + offset;
-        } else {
-            // 直接使用偏移
-            targetPos = m_ctrlMouseMoveControl.centerPos + offset;
+            scaledOffset *= scale;
         }
         
-        // 限制目标位置在合理范围内
+        // 计算目标触摸位置（以轮盘中心为基准）
+        QPointF targetPos = m_ctrlMouseMoveControl.centerPos + scaledOffset;
+        
+        // 确保位置在有效范围内
         targetPos.setX(qBound(0.0, targetPos.x(), 1.0));
         targetPos.setY(qBound(0.0, targetPos.y(), 1.0));
         
