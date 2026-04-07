@@ -49,7 +49,8 @@
         "x": 0.8584,
         "y": 0.8001
       },
-      "switchMap": false
+      "switchMap": false,
+	  "enableSkillAim": false
     },
     {
       "comment": "购物",

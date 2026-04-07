@@ -17,6 +17,62 @@ InputConvertGame::InputConvertGame(Controller *controller) : InputConvertNormal(
 
 InputConvertGame::~InputConvertGame() {}
 
+QPointF InputConvertGame::calculateSkillAimPosition(const QPointF &mousePos, const QPointF &skillStartPos)
+{
+    // 从KeyMap中获取技能瞄准设置
+    const KeyMap::SkillAimSettings &settings = m_keyMap.getSkillAimSettings();
+    QPointF heroPos = settings.heroPos; // 英雄位置（中心坐标）
+    
+    // 计算鼠标相对于英雄的偏移
+    QPointF offset = mousePos - heroPos;
+    
+    // 设置四个方向的缩放系数，用于微调技能释放位置
+    float upScale = settings.scaleFactors.up;    // 上方方向的缩放系数
+    float downScale = settings.scaleFactors.down;  // 下方方向的缩放系数
+    float leftScale = settings.scaleFactors.left;  // 左侧方向的缩放系数
+    float rightScale = settings.scaleFactors.right; // 右侧方向的缩放系数
+    
+    // 根据鼠标相对于英雄的方向应用不同的缩放系数
+    QPointF scaledOffset = offset;
+    if (offset.y() < 0) { // 上方
+        scaledOffset.setY(offset.y() * upScale);
+    } else if (offset.y() > 0) { // 下方
+        scaledOffset.setY(offset.y() * downScale);
+    }
+    if (offset.x() < 0) { // 左侧
+        scaledOffset.setX(offset.x() * leftScale);
+    } else if (offset.x() > 0) { // 右侧
+        scaledOffset.setX(offset.x() * rightScale);
+    }
+    
+    // 计算技能释放位置：技能按键位置加上缩放后的偏移
+    QPointF releasePos = skillStartPos + scaledOffset;
+    
+    // 确保位置在有效范围内
+    releasePos.setX(qBound(0.0, releasePos.x(), 1.0));
+    releasePos.setY(qBound(0.0, releasePos.y(), 1.0));
+    
+    return releasePos;
+}
+
+QPointF InputConvertGame::getMouseEventLocalPos(const QMouseEvent *from)
+{
+#if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
+    return from->localPos();
+#else
+    return from->position();
+#endif
+}
+
+QPoint InputConvertGame::getMouseEventGlobalPos(const QMouseEvent *from)
+{
+#if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
+    return from->globalPos();
+#else
+    return from->globalPosition().toPoint();
+#endif
+}
+
 void InputConvertGame::mouseEvent(const QMouseEvent *from, const QSize &frameSize, const QSize &showSize)
 {
     // 更新大小信息
@@ -24,11 +80,7 @@ void InputConvertGame::mouseEvent(const QMouseEvent *from, const QSize &frameSiz
     
     // 更新当前鼠标位置
     if (from->type() == QEvent::MouseMove) {
-#if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
-        m_currentMousePos = from->localPos();
-#else
-        m_currentMousePos = from->position();
-#endif
+        m_currentMousePos = getMouseEventLocalPos(from);
         // 转换为相对位置
         if (!showSize.isEmpty()) {
             m_currentMousePos.setX(m_currentMousePos.x() / showSize.width());
@@ -39,38 +91,8 @@ void InputConvertGame::mouseEvent(const QMouseEvent *from, const QSize &frameSiz
         if (m_skillAim.active) {
             m_skillAim.currentPos = m_currentMousePos;
             
-            // 从KeyMap中获取技能瞄准设置
-            const KeyMap::SkillAimSettings &settings = m_keyMap.getSkillAimSettings();
-            QPointF heroPos = settings.heroPos; // 英雄位置（中心坐标）
-            
-            // 计算鼠标相对于英雄的偏移
-            QPointF offset = m_currentMousePos - heroPos;
-            
-            // 设置四个方向的缩放系数，用于微调技能释放位置
-            float upScale = settings.scaleFactors.up;    // 上方方向的缩放系数
-            float downScale = settings.scaleFactors.down;  // 下方方向的缩放系数
-            float leftScale = settings.scaleFactors.left;  // 左侧方向的缩放系数
-            float rightScale = settings.scaleFactors.right; // 右侧方向的缩放系数
-            
-            // 根据鼠标相对于英雄的方向应用不同的缩放系数
-            QPointF scaledOffset = offset;
-            if (offset.y() < 0) { // 上方
-                scaledOffset.setY(offset.y() * upScale);
-            } else if (offset.y() > 0) { // 下方
-                scaledOffset.setY(offset.y() * downScale);
-            }
-            if (offset.x() < 0) { // 左侧
-                scaledOffset.setX(offset.x() * leftScale);
-            } else if (offset.x() > 0) { // 右侧
-                scaledOffset.setX(offset.x() * rightScale);
-            }
-            
-            // 计算技能释放位置：技能按键位置加上缩放后的偏移
-            QPointF releasePos = m_skillAim.startPos + scaledOffset;
-            
-            // 确保位置在有效范围内
-            releasePos.setX(qBound(0.0, releasePos.x(), 1.0));
-            releasePos.setY(qBound(0.0, releasePos.y(), 1.0));
+            // 计算技能瞄准位置
+            QPointF releasePos = calculateSkillAimPosition(m_currentMousePos, m_skillAim.startPos);
             
             // 实时更新技能瞄准位置
             int id = getTouchID(m_skillAim.skillKey);
@@ -491,52 +513,52 @@ void InputConvertGame::processKeyClick(const QPointF &clickPos, bool clickTwice,
                 }
                 m_skillAim.active = false;
                 m_skillAim.skillKey = -1;
+                m_skillAim.startPos = QPointF(0, 0);
+                m_skillAim.currentPos = QPointF(0, 0);
+            }
+            
+            // 确保当前按键没有被占用
+            int existingId = getTouchID(key);
+            if (existingId != -1) {
+                sendTouchUpEvent(existingId, QPointF(0, 0));
+                detachTouchID(key);
             }
             
             // 进入技能瞄准模式
             m_skillAim.active = true;
             m_skillAim.skillKey = key;
             m_skillAim.startPos = clickPos;
+            
+            // 获取当前鼠标的实际位置，而不是使用可能已经过时的 m_currentMousePos
+            QPoint globalMousePos = QCursor::pos();
+            QPointF localMousePos = QPointF(globalMousePos.x(), globalMousePos.y());
+            
+            // 转换为相对位置
+            if (!m_showSize.isEmpty()) {
+                localMousePos.setX(localMousePos.x() / m_showSize.width());
+                localMousePos.setY(localMousePos.y() / m_showSize.height());
+            }
+            
+            // 更新当前鼠标位置
+            m_currentMousePos = localMousePos;
             m_skillAim.currentPos = m_currentMousePos;
             
-            // 立即按下技能按键位置
+            // 立即按下技能按键位置（始终以技能按键映射所在坐标为起点）
             int id = attachTouchID(key);
-            sendTouchDownEvent(id, m_skillAim.startPos);
-            qDebug() << "Skill aim mode activated for key" << key << "at start position" << clickPos;
+            sendTouchDownEvent(id, clickPos);
+            
+            // 立即计算初始瞄准位置，而不是等鼠标移动
+            QPointF releasePos = calculateSkillAimPosition(m_currentMousePos, m_skillAim.startPos);
+            
+            // 立即更新技能瞄准位置，让技能马上瞄准到鼠标位置
+            sendTouchMoveEvent(id, releasePos);
+            
+            // 立即更新技能当前位置，确保下次鼠标移动时从正确的位置开始
+            m_skillAim.currentPos = releasePos;
+            qDebug() << "Skill aim mode activated for key" << key << "at start position" << clickPos << "and immediately aimed at" << releasePos;
         } else if (QEvent::KeyRelease == from->type() && m_skillAim.active && m_skillAim.skillKey == key) {
             // 释放技能
-            // 从KeyMap中获取技能瞄准设置
-            const KeyMap::SkillAimSettings &settings = m_keyMap.getSkillAimSettings();
-            QPointF heroPos = settings.heroPos; // 英雄位置（中心坐标）
-            
-            // 计算鼠标相对于英雄的偏移
-            QPointF offset = m_currentMousePos - heroPos;
-            
-            // 设置四个方向的缩放系数，用于微调技能释放位置
-            float upScale = settings.scaleFactors.up;    // 上方方向的缩放系数
-            float downScale = settings.scaleFactors.down;  // 下方方向的缩放系数
-            float leftScale = settings.scaleFactors.left;  // 左侧方向的缩放系数
-            float rightScale = settings.scaleFactors.right; // 右侧方向的缩放系数
-            
-            // 根据鼠标相对于英雄的方向应用不同的缩放系数
-            QPointF scaledOffset = offset;
-            if (offset.y() < 0) { // 上方
-                scaledOffset.setY(offset.y() * upScale);
-            } else if (offset.y() > 0) { // 下方
-                scaledOffset.setY(offset.y() * downScale);
-            }
-            if (offset.x() < 0) { // 左侧
-                scaledOffset.setX(offset.x() * leftScale);
-            } else if (offset.x() > 0) { // 右侧
-                scaledOffset.setX(offset.x() * rightScale);
-            }
-            
-            // 计算技能释放位置：技能按键位置加上缩放后的偏移
-            QPointF releasePos = m_skillAim.startPos + scaledOffset;
-            
-            // 确保位置在有效范围内
-            releasePos.setX(qBound(0.0, releasePos.x(), 1.0));
-            releasePos.setY(qBound(0.0, releasePos.y(), 1.0));
+            QPointF releasePos = calculateSkillAimPosition(m_currentMousePos, m_skillAim.startPos);
             
             // 模拟技能释放：拖动到目标位置，然后释放
             int id = getTouchID(key);
@@ -551,7 +573,10 @@ void InputConvertGame::processKeyClick(const QPointF &clickPos, bool clickTwice,
             // 强制退出瞄准模式
             m_skillAim.active = false;
             m_skillAim.skillKey = -1;
-            qDebug() << "Skill released from" << m_skillAim.startPos << "to" << releasePos;
+            m_skillAim.startPos = QPointF(0, 0);
+            m_skillAim.currentPos = QPointF(0, 0);
+            
+            qDebug() << "Skill released from" << clickPos << "to" << releasePos;
         }
     } else {
         // 普通智能施法模式
@@ -735,11 +760,7 @@ bool InputConvertGame::processMouseMove(const QMouseEvent *from)
     }
 
     auto lastPos = m_ctrlMouseMove.lastPos;
-#if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
-    m_ctrlMouseMove.lastPos = from->localPos();
-#else
-    m_ctrlMouseMove.lastPos = from->position();
-#endif
+    m_ctrlMouseMove.lastPos = getMouseEventLocalPos(from);
 
     if (m_ctrlMouseMove.ignoreCount > 0) {
         --m_ctrlMouseMove.ignoreCount;
@@ -747,11 +768,7 @@ bool InputConvertGame::processMouseMove(const QMouseEvent *from)
     }
 
     if (!lastPos.isNull() && m_processMouseMove) {
-#if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
-        QPointF distance_raw{from->localPos() - lastPos};
-#else
-        QPointF distance_raw{from->position() - lastPos};
-#endif
+        QPointF distance_raw{getMouseEventLocalPos(from) - lastPos};
         QPointF speedRatio  {m_keyMap.getMouseMoveMap().data.mouseMove.speedRatio};
         QPointF distance    {distance_raw.x() / speedRatio.x(), distance_raw.y() / speedRatio.y()};
 
@@ -811,13 +828,8 @@ bool InputConvertGame::checkCursorPos(const QMouseEvent *from)
 
 void InputConvertGame::moveCursorTo(const QMouseEvent *from, const QPoint &localPosPixel)
 {
-#if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
-    QPoint posOffset = from->pos() - localPosPixel;
-    QPoint globalPos = from->globalPos();
-#else
-    QPoint posOffset = from->position().toPoint() - localPosPixel;
-    QPoint globalPos = from->globalPosition().toPoint();
-#endif
+    QPoint posOffset = getMouseEventLocalPos(from).toPoint() - localPosPixel;
+    QPoint globalPos = getMouseEventGlobalPos(from);
     globalPos -= posOffset;
     //qDebug()<<"move cursor to "<<globalPos<<" offset "<<posOffset;
     QCursor::setPos(globalPos);
@@ -920,11 +932,7 @@ bool InputConvertGame::processMouseMoveControl(const QMouseEvent *from)
         m_ctrlMouseMoveControl.maxOffset = node.data.mouseMoveControl.maxOffset;
         
         // 记录鼠标起始位置
-#if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
-        m_ctrlMouseMoveControl.startPos = from->localPos();
-#else
-        m_ctrlMouseMoveControl.startPos = from->position();
-#endif
+        m_ctrlMouseMoveControl.startPos = getMouseEventLocalPos(from);
         
         // 获取触摸ID并发送触摸按下事件
         m_ctrlMouseMoveControl.touchId = attachTouchID(mouseButton);
@@ -949,12 +957,7 @@ bool InputConvertGame::processMouseMoveControl(const QMouseEvent *from)
     
     // 处理鼠标移动事件
     if (from->type() == QEvent::MouseMove && m_ctrlMouseMoveControl.active) {
-        QPointF currentPos;
-#if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
-        currentPos = from->localPos();
-#else
-        currentPos = from->position();
-#endif
+        QPointF currentPos = getMouseEventLocalPos(from);
         
         // 计算鼠标相对于起始位置的偏移
         QPointF delta = currentPos - m_ctrlMouseMoveControl.startPos;

@@ -70,6 +70,13 @@ protected:
                        const double& distanceStep, const double& posStepconst,
                        quint32 lowestTimer, quint32 highestTimer,
                        QQueue<QPointF>& queuePos, QQueue<quint32>& queueTimer);
+    
+    // 技能瞄准计算
+    QPointF calculateSkillAimPosition(const QPointF &mousePos, const QPointF &skillStartPos);
+    
+    // 鼠标位置获取（处理Qt版本差异）
+    QPointF getMouseEventLocalPos(const QMouseEvent *from);
+    QPoint getMouseEventGlobalPos(const QMouseEvent *from);
 
 protected:
     void timerEvent(QTimerEvent *event);
