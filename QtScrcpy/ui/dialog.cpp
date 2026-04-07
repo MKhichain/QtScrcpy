@@ -1,4 +1,4 @@
-﻿#include <QDebug>
+#include <QDebug>
 #include <QFile>
 #include <QFileDialog>
 #include <QKeyEvent>
@@ -223,6 +223,7 @@ void Dialog::updateBootConfig(bool toView)
         ui->useSingleModeCheck->setChecked(config.simpleMode);
         ui->autoUpdatecheckBox->setChecked(config.autoUpdateDevice);
         ui->showToolbar->setChecked(config.showToolbar);
+        ui->autoStartAudioCheck->setChecked(config.autoStartAudio);
     } else {
         UserBootConfig config;
 
@@ -242,6 +243,7 @@ void Dialog::updateBootConfig(bool toView)
         config.simpleMode = ui->useSingleModeCheck->isChecked();
         config.autoUpdateDevice = ui->autoUpdatecheckBox->isChecked();
         config.showToolbar = ui->showToolbar->isChecked();
+        config.autoStartAudio = ui->autoStartAudioCheck->isChecked();
 
         // 保存当前IP到历史记录
         QString currentIp = ui->deviceIpEdt->currentText().trimmed();
@@ -542,6 +544,21 @@ void Dialog::onDeviceConnected(bool success, const QString &serial, const QStrin
 #endif
 
     GroupController::instance().addDevice(serial);
+
+    // 自动启动音频
+    UserBootConfig config = Config::getInstance().getUserBootConfig();
+    qInfo() << "Auto start audio setting:" << config.autoStartAudio;
+    if (config.autoStartAudio) {
+        // 延迟启动音频，确保设备完全连接
+        qInfo() << "Scheduling audio start for device:" << serial;
+        QTimer::singleShot(2000, this, [this, serial]() {
+            qInfo() << "Auto starting audio for device:" << serial;
+            bool success = m_audioOutput.start(serial, 28200);
+            qInfo() << "Audio start result:" << success;
+        });
+    } else {
+        qInfo() << "Auto start audio is disabled";
+    }
 }
 
 void Dialog::onDeviceDisconnected(QString serial)
@@ -815,6 +832,13 @@ void Dialog::on_autoUpdatecheckBox_toggled(bool checked)
     } else {
         m_autoUpdatetimer.stop();
     }
+}
+
+void Dialog::on_autoStartAudioCheck_clicked(bool checked)
+{
+    Q_UNUSED(checked);
+    // 立即保存配置
+    updateBootConfig(false);
 }
 
 void Dialog::loadIpHistory()

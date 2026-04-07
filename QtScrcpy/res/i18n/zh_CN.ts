@@ -314,6 +314,10 @@
         <translation>显示工具栏</translation>
     </message>
     <message>
+        <source>auto start audio</source>
+        <translation>自动启动音频</translation>
+    </message>
+    <message>
         <source>record save path:</source>
         <translation>录像保存路径</translation>
     </message>

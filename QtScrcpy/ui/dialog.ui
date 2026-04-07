@@ -746,6 +746,13 @@
               </property>
              </widget>
             </item>
+            <item row="2" column="1">
+             <widget class="QCheckBox" name="autoStartAudioCheck">
+              <property name="text">
+               <string>auto start audio</string>
+              </property>
+             </widget>
+            </item>
            </layout>
           </widget>
          </item>

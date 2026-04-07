@@ -4,6 +4,7 @@
 #include <QHostAddress>
 #include <QTcpSocket>
 #include <QTime>
+#include <QTimer>
 
 #if (QT_VERSION >= QT_VERSION_CHECK(6, 0, 0))
 #include <QAudioSink>
@@ -41,21 +42,41 @@ AudioOutput::~AudioOutput()
 bool AudioOutput::start(const QString& serial, int port)
 {
     if (m_running) {
+        qInfo() << "Audio is already running, stopping first";
         stop();
     }
 
-    QElapsedTimer timeConsumeCount;
-    timeConsumeCount.start();
-    bool ret = runSndcpyProcess(serial, port);
-    qInfo() << "AudioOutput::run sndcpy cost:" << timeConsumeCount.elapsed() << "milliseconds";
-    if (!ret) {
-        return ret;
+    qInfo() << "Starting audio for device:" << serial << "on port:" << port;
+
+    // 启动sndcpy进程
+    if (QProcess::NotRunning != m_sndcpy.state()) {
+        qInfo() << "Sndcpy process is running, killing it";
+        m_sndcpy.kill();
     }
 
+#ifdef Q_OS_WIN32
+    QStringList params{serial, QString::number(port)};
+    qInfo() << "Starting sndcpy.bat with params:" << params;
+    m_sndcpy.start("sndcpy.bat", params);
+#else
+    QStringList params{"sndcpy.sh", serial, QString::number(port)};
+    m_sndcpy.setWorkingDirectory(QCoreApplication::applicationDirPath());
+    qInfo() << "Starting sndcpy.sh with params:" << params;
+    m_sndcpy.start("bash", params);
+#endif
+
+    // 启动音频输出
+    qInfo() << "Starting audio output";
     startAudioOutput();
-    startRecvData(port);
+
+    // 延迟启动音频接收，确保sndcpy进程有足够的时间启动
+    QTimer::singleShot(1000, this, [this, port]() {
+        qInfo() << "Starting audio data reception on port:" << port;
+        startRecvData(port);
+    });
 
     m_running = true;
+    qInfo() << "Audio start process completed";
     return true;
 }
 
@@ -187,8 +208,9 @@ void AudioOutput::startRecvData(int port)
     connect(&m_workerThread, &QThread::finished, audioSocket, &QObject::deleteLater);
 
     connect(this, &AudioOutput::connectTo, audioSocket, [audioSocket](int port) {
+        qInfo() << "Connecting to audio socket on port:" << port;
         audioSocket->connectToHost(QHostAddress::LocalHost, port);
-        if (!audioSocket->waitForConnected(500)) {
+        if (!audioSocket->waitForConnected(2000)) { // 增加超时时间到2秒
             qWarning("AudioOutput::audio socket connect failed");
             return;
         }

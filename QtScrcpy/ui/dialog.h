@@ -1,4 +1,4 @@
-﻿#ifndef DIALOG_H
+#ifndef DIALOG_H
 #define DIALOG_H
 
 #include <QWidget>
@@ -66,6 +66,7 @@ private slots:
     void on_installSndcpyBtn_clicked();
 
     void on_autoUpdatecheckBox_toggled(bool checked);
+    void on_autoStartAudioCheck_clicked(bool checked);
 
     void showIpEditMenu(const QPoint &pos);
 
